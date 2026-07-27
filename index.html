@@ -2044,6 +2044,215 @@
       }
     }
 
+    /* ---------- Consolidated phone layout ---------- */
+    @media (max-width: 600px) {
+      html {
+        scroll-padding-top: 72px;
+      }
+
+      .wrap,
+      .hero .wrap,
+      .hero-content,
+      .section-head,
+      .contact .wrap,
+      .contact-info,
+      form,
+      .form-row,
+      .footer-top,
+      .footer-cols {
+        min-width: 0;
+        width: 100%;
+      }
+
+      h1,
+      h2,
+      h3,
+      h4,
+      p,
+      a,
+      span {
+        overflow-wrap: anywhere;
+      }
+
+      .nav {
+        min-height: 68px;
+        padding: 10px 16px;
+      }
+
+      .logo {
+        min-width: 0;
+        font-size: 15px;
+        gap: 7px;
+      }
+
+      .logo img {
+        width: 30px;
+        height: 30px;
+      }
+
+      .logo small {
+        font-size: 8px;
+      }
+
+      .nav-links {
+        height: 100dvh;
+        min-height: 100svh;
+        padding: calc(76px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+        justify-content: flex-start;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+
+      .nav-links a {
+        flex: 0 0 auto;
+        padding: 10px 0;
+        font-size: 17px;
+      }
+
+      .mobile-drawer-btn {
+        min-height: 50px;
+        margin-top: 8px;
+        padding: 14px 16px !important;
+      }
+
+      .menu-toggle {
+        flex: 0 0 44px;
+      }
+
+      .hero {
+        padding-top: 94px;
+      }
+
+      .hero .wrap {
+        gap: 8px;
+      }
+
+      .hero-content {
+        text-align: left;
+      }
+
+      .hero h1 {
+        max-width: 100%;
+        margin-top: 16px;
+        font-size: clamp(34px, 10.5vw, 44px);
+        line-height: 1.02;
+      }
+
+      .hero p.lead {
+        max-width: 100%;
+        line-height: 1.65;
+      }
+
+      .hero-note {
+        line-height: 1.6;
+      }
+
+      .hero-photo {
+        width: min(100%, 390px);
+        min-height: 285px;
+        margin: 8px auto 0;
+      }
+
+      .hero-photo-tilt {
+        width: min(88vw, 340px);
+      }
+
+      .strip-track {
+        font-size: 11px;
+      }
+
+      .section-head {
+        display: block;
+      }
+
+      .section-head h2,
+      .about-intro h2,
+      .contact-info h2 {
+        font-size: clamp(27px, 8.2vw, 34px);
+        line-height: 1.08;
+      }
+
+      .section-head p {
+        margin-top: 16px;
+        max-width: none;
+      }
+
+      .about-intro {
+        margin-bottom: 38px;
+      }
+
+      .founders-grid {
+        gap: 40px;
+      }
+
+      .founder-card .about-portrait {
+        aspect-ratio: 4 / 5;
+        max-height: none;
+      }
+
+      .about-portrait .frame-tag {
+        left: 14px;
+        bottom: 14px;
+        font-size: 10px;
+      }
+
+      .partner-visual {
+        margin-inline: -4px;
+        padding: 6px;
+      }
+
+      .test-grid {
+        gap: 16px;
+      }
+
+      .contact-detail a {
+        max-width: 100%;
+        word-break: break-word;
+      }
+
+      .form-row {
+        gap: 16px;
+      }
+
+      textarea {
+        min-height: 140px;
+      }
+
+      .footer-top {
+        align-items: flex-start;
+        gap: 32px;
+      }
+
+      .footer-cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .wrap {
+        padding-inline: 14px;
+      }
+
+      .logo {
+        font-size: 14px;
+      }
+
+      .hero h1 {
+        font-size: 32px;
+      }
+
+      .hero-ctas .btn {
+        padding-inline: 12px;
+        letter-spacing: 0.045em;
+      }
+
+      .footer-cols {
+        grid-template-columns: 1fr;
+      }
+    }
+
     /* ---------- Custom Cursor ---------- */
     @media (pointer: fine) {
 
@@ -2562,14 +2771,19 @@
     const navLinks = document.getElementById('navLinks') || document.querySelector('.nav-links');
 
     function toggleMenu(show) {
+      if (!menuToggle || !navLinks) return;
       const open = typeof show === 'boolean' ? show : !navLinks.classList.contains('is-active');
       navLinks.classList.toggle('is-active', open);
       menuToggle.classList.toggle('is-active', open);
       menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      menuToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
       document.body.classList.toggle('menu-open', open);
     }
 
     if (menuToggle && navLinks) {
+      menuToggle.setAttribute('aria-expanded', 'false');
+      menuToggle.setAttribute('aria-controls', 'navLinks');
+
       menuToggle.addEventListener('click', (e) => {
         e.stopPropagation();
         toggleMenu();
@@ -2581,6 +2795,13 @@
 
       window.addEventListener('resize', () => {
         if (window.innerWidth > 900) toggleMenu(false);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && navLinks.classList.contains('is-active')) {
+          toggleMenu(false);
+          menuToggle.focus();
+        }
       });
     }
 
