@@ -1,4 +1,4 @@
-const MODEL = 'gpt-5.6-sol';
+const MODEL = 'llama-3.1-8b-instant';
 const MAX_MESSAGES = 12;
 const MAX_MESSAGE_LENGTH = 800;
 const WINDOW_MS = 60_000;
@@ -62,17 +62,6 @@ function normalizeMessages(value) {
   return messages;
 }
 
-function extractOutputText(response) {
-  if (typeof response.output_text === 'string' && response.output_text.trim()) return response.output_text.trim();
-
-  return (response.output || [])
-    .flatMap((item) => item.type === 'message' ? item.content || [] : [])
-    .filter((part) => part.type === 'output_text' && typeof part.text === 'string')
-    .map((part) => part.text)
-    .join('\n')
-    .trim();
-}
-
 module.exports = async function handler(request, response) {
   response.setHeader('Cache-Control', 'no-store');
   response.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -82,7 +71,7 @@ module.exports = async function handler(request, response) {
     return response.status(405).json({ error: 'Method not allowed.' });
   }
 
-  if (!process.env.OPENAI_API_KEY) {
+  if (!process.env.GROQ_API_KEY) {
     return response.status(503).json({ error: 'The chat service is not configured yet.' });
   }
 
@@ -96,29 +85,30 @@ module.exports = async function handler(request, response) {
   }
 
   try {
-    const openAIResponse = await fetch('https://api.openai.com/v1/responses', {
+    const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+        Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
         model: MODEL,
-        instructions,
-        input: messages,
-        max_output_tokens: 350,
-        reasoning: { effort: 'low' },
-        store: false
+        messages: [
+          { role: 'system', content: instructions },
+          ...messages
+        ],
+        max_completion_tokens: 350,
+        temperature: 0.4
       })
     });
 
-    const data = await openAIResponse.json();
-    if (!openAIResponse.ok) {
-      console.error('OpenAI API error', openAIResponse.status, data?.error?.type || 'unknown');
+    const data = await groqResponse.json();
+    if (!groqResponse.ok) {
+      console.error('Groq API error', groqResponse.status, data?.error?.code || data?.error?.type || 'unknown');
       return response.status(502).json({ error: 'The assistant is temporarily unavailable.' });
     }
 
-    const reply = extractOutputText(data);
+    const reply = data?.choices?.[0]?.message?.content?.trim();
     if (!reply) return response.status(502).json({ error: 'The assistant returned an empty response.' });
 
     return response.status(200).json({ reply });
