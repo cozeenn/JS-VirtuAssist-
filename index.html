@@ -514,6 +514,7 @@
       justify-content: center;
       isolation: isolate;
       perspective: 1200px;
+      contain: layout paint;
     }
 
     /* Main soft light behind the people */
@@ -530,7 +531,7 @@
           rgba(198, 150, 58, 0.25) 0%,
           rgba(59, 110, 100, 0.12) 42%,
           transparent 72%);
-      filter: blur(8px);
+      filter: blur(5px);
       transform: translate(-50%, -50%);
       animation: heroGlowPulse 5s ease-in-out infinite;
     }
@@ -599,8 +600,11 @@
           var(--hero-move-y, 0),
           30px);
       transform-style: preserve-3d;
-      transition: transform 180ms ease-out;
       will-change: transform;
+    }
+
+    .hero-photo-tilt.is-resetting {
+      transition: transform 180ms ease-out;
     }
 
     /* Continuous floating animation */
@@ -623,17 +627,19 @@
       object-fit: contain;
       object-position: center bottom;
 
-      /*
-    Multiple drop shadows create an outline that follows
-    the transparent shape of the people instead of making
-    a rectangular border.
-  */
+      /* Preserve the full gold cutout outline. The separate teal offset
+         shadow was removed, while the remaining animation work is paused
+         off-screen and pointer movement is batched in JavaScript. */
       filter:
-        drop-shadow(3px 0 0 rgba(198, 150, 58, 0.95)) drop-shadow(-3px 0 0 rgba(198, 150, 58, 0.95)) drop-shadow(0 3px 0 rgba(198, 150, 58, 0.95)) drop-shadow(0 -3px 0 rgba(198, 150, 58, 0.95)) drop-shadow(5px 8px 0 rgba(43, 80, 73, 0.16)) drop-shadow(0 24px 24px rgba(18, 32, 46, 0.25));
+        drop-shadow(3px 0 0 rgba(198, 150, 58, 0.95))
+        drop-shadow(-3px 0 0 rgba(198, 150, 58, 0.95))
+        drop-shadow(0 3px 0 rgba(198, 150, 58, 0.95))
+        drop-shadow(0 -3px 0 rgba(198, 150, 58, 0.95))
+        drop-shadow(0 20px 18px rgba(18, 32, 46, 0.24));
 
       transform: translateZ(55px);
       transform-style: preserve-3d;
-      will-change: transform, filter;
+      will-change: transform;
     }
 
     /* Additional soft light around the figures */
@@ -650,7 +656,7 @@
           rgba(255, 255, 255, 0.34),
           rgba(198, 150, 58, 0.08) 48%,
           transparent 72%);
-      filter: blur(18px);
+      filter: blur(10px);
       content: "";
       transform: translateX(-50%);
     }
@@ -669,7 +675,7 @@
           rgba(18, 32, 46, 0.3) 0%,
           rgba(18, 32, 46, 0.13) 40%,
           transparent 72%);
-      filter: blur(9px);
+      filter: blur(5px);
       opacity: 0.8;
       transform: translateX(-50%);
       animation: heroShadowPulse 4.8s ease-in-out infinite;
@@ -723,6 +729,14 @@
       background: transparent;
       transform: rotate(45deg);
       animation: particleFloatFour 7s ease-in-out infinite;
+    }
+
+    .hero-photo.effects-paused .hero-photo-float,
+    .hero-photo.effects-paused .hero-photo-glow,
+    .hero-photo.effects-paused .hero-ground-shadow,
+    .hero-photo.effects-paused .hero-orbit,
+    .hero-photo.effects-paused .hero-particle {
+      animation-play-state: paused;
     }
 
     /* ==================================================
@@ -3293,28 +3307,53 @@
 
       let mouseX = 0, mouseY = 0;
       let ringX = 0, ringY = 0;
+      let cursorFrame = null;
+      let pointerVisible = false;
       const ease = 0.16;
 
-      window.addEventListener('mousemove', (e) => {
-        mouseX = e.clientX;
-        mouseY = e.clientY;
-        dot.style.transform = `translate(${mouseX}px, ${mouseY}px) translate(-50%,-50%)`;
-        dot.classList.add('visible');
-        ring.classList.add('visible');
-      });
-
-      window.addEventListener('mouseleave', () => {
-        dot.classList.remove('visible');
-        ring.classList.remove('visible');
-      });
-
       function animateRing() {
+        cursorFrame = null;
+        if (!pointerVisible || document.hidden) return;
+
         ringX += (mouseX - ringX) * ease;
         ringY += (mouseY - ringY) * ease;
         ring.style.transform = `translate(${ringX}px, ${ringY}px) translate(-50%,-50%)`;
-        requestAnimationFrame(animateRing);
+
+        if (Math.abs(mouseX - ringX) > 0.1 || Math.abs(mouseY - ringY) > 0.1) {
+          cursorFrame = requestAnimationFrame(animateRing);
+        }
       }
-      animateRing();
+
+      function requestCursorFrame() {
+        if (cursorFrame === null) cursorFrame = requestAnimationFrame(animateRing);
+      }
+
+      window.addEventListener('pointermove', (event) => {
+        mouseX = event.clientX;
+        mouseY = event.clientY;
+        pointerVisible = true;
+        dot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0) translate(-50%,-50%)`;
+        dot.classList.add('visible');
+        ring.classList.add('visible');
+        requestCursorFrame();
+      }, { passive: true });
+
+      document.documentElement.addEventListener('mouseleave', () => {
+        pointerVisible = false;
+        dot.classList.remove('visible');
+        ring.classList.remove('visible');
+        if (cursorFrame !== null) cancelAnimationFrame(cursorFrame);
+        cursorFrame = null;
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && cursorFrame !== null) {
+          cancelAnimationFrame(cursorFrame);
+          cursorFrame = null;
+        } else if (!document.hidden && pointerVisible) {
+          requestCursorFrame();
+        }
+      });
 
       const hoverTargets = 'a, button, .btn, input, textarea, select, .service-card, .test-card, .founder-card';
       document.querySelectorAll(hoverTargets).forEach(el => {
@@ -3346,59 +3385,57 @@
         return;
       }
 
-      const prefersReducedMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)'
-      ).matches;
+      const heroVisibilityObserver = new IntersectionObserver(([entry]) => {
+        heroPhoto.classList.toggle('effects-paused', !entry.isIntersecting);
+      }, { rootMargin: '100px 0px' });
+      heroVisibilityObserver.observe(heroPhoto);
 
-      const hasFinePointer = window.matchMedia(
-        '(pointer: fine)'
-      ).matches;
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const hasFinePointer = window.matchMedia('(pointer: fine)').matches;
 
       if (prefersReducedMotion || !hasFinePointer) {
         return;
       }
 
-      heroPhoto.addEventListener('mousemove', function (event) {
-        const bounds = heroPhoto.getBoundingClientRect();
+      let bounds = null;
+      let tiltFrame = null;
+      let pointerX = 0;
+      let pointerY = 0;
 
-        const mouseX = event.clientX - bounds.left;
-        const mouseY = event.clientY - bounds.top;
+      function renderTilt() {
+        tiltFrame = null;
+        if (!bounds) return;
 
-        const percentageX = mouseX / bounds.width - 0.5;
-        const percentageY = mouseY / bounds.height - 0.5;
+        const percentageX = (pointerX - bounds.left) / bounds.width - 0.5;
+        const percentageY = (pointerY - bounds.top) / bounds.height - 0.5;
+        tiltElement.style.setProperty('--hero-rotate-x', `${percentageY * -8}deg`);
+        tiltElement.style.setProperty('--hero-rotate-y', `${percentageX * 10}deg`);
+        tiltElement.style.setProperty('--hero-move-x', `${percentageX * 12}px`);
+        tiltElement.style.setProperty('--hero-move-y', `${percentageY * 8}px`);
+      }
 
-        const rotateY = percentageX * 10;
-        const rotateX = percentageY * -8;
+      heroPhoto.addEventListener('pointerenter', () => {
+        bounds = heroPhoto.getBoundingClientRect();
+        tiltElement.classList.remove('is-resetting');
+      }, { passive: true });
 
-        const moveX = percentageX * 12;
-        const moveY = percentageY * 8;
-
-        tiltElement.style.setProperty(
-          '--hero-rotate-x',
-          `${rotateX}deg`
-        );
-
-        tiltElement.style.setProperty(
-          '--hero-rotate-y',
-          `${rotateY}deg`
-        );
-
-        tiltElement.style.setProperty(
-          '--hero-move-x',
-          `${moveX}px`
-        );
-
-        tiltElement.style.setProperty(
-          '--hero-move-y',
-          `${moveY}px`
-        );
-      });
+      heroPhoto.addEventListener('pointermove', (event) => {
+        pointerX = event.clientX;
+        pointerY = event.clientY;
+        if (tiltFrame === null) tiltFrame = requestAnimationFrame(renderTilt);
+      }, { passive: true });
 
       heroPhoto.addEventListener('mouseleave', function () {
+        if (tiltFrame !== null) cancelAnimationFrame(tiltFrame);
+        tiltFrame = null;
+        bounds = null;
+        tiltElement.classList.add('is-resetting');
         tiltElement.style.setProperty('--hero-rotate-x', '0deg');
         tiltElement.style.setProperty('--hero-rotate-y', '0deg');
         tiltElement.style.setProperty('--hero-move-x', '0px');
         tiltElement.style.setProperty('--hero-move-y', '0px');
+        setTimeout(() => tiltElement.classList.remove('is-resetting'), 200);
       });
     })();
 
