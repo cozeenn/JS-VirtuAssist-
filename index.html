@@ -1683,10 +1683,29 @@
       color: var(--teal-deep);
       font-family: 'IBM Plex Mono', monospace;
       display: none;
+      margin-top: 14px;
     }
 
     .form-msg.show {
       display: block;
+    }
+
+    .form-msg.error {
+      color: #9f2f2f;
+    }
+
+    form button[type="submit"]:disabled {
+      cursor: wait;
+      opacity: 0.7;
+      transform: none;
+    }
+
+    .form-honeypot {
+      position: absolute !important;
+      left: -9999px !important;
+      width: 1px !important;
+      height: 1px !important;
+      overflow: hidden !important;
     }
 
     /* ---------- Footer ---------- */
@@ -2680,7 +2699,12 @@
           </div>
         </div>
 
-        <form id="contactForm" class="reveal" novalidate>
+        <form id="contactForm" class="reveal" action="https://formsubmit.co/ajax/jsvirtuassistsolutions@gmail.com"
+          method="POST" novalidate>
+          <input type="hidden" name="_subject" value="New website inquiry — JS VirtuAssist Solutions">
+          <input type="hidden" name="_template" value="table">
+          <input type="text" name="_honey" class="form-honeypot" tabindex="-1" autocomplete="off"
+            aria-hidden="true">
           <div class="form-row">
             <div>
               <label for="name">Full Name</label>
@@ -2713,13 +2737,12 @@
           </div>
           <div>
             <label for="message">What's taking up your time right now?</label>
-            <textarea id="message" name="message"
+            <textarea id="message" name="message" required
               placeholder="Tell us a bit about your business and where you need support..."></textarea>
           </div>
           <div>
             <button type="submit" class="btn btn-primary">Send Message</button>
-            <div class="form-msg" id="formMsg">Thank you — your message has been noted. We'll be in touch within one
-              business day.</div>
+            <div class="form-msg" id="formMsg" role="status" aria-live="polite"></div>
           </div>
         </form>
       </div>
@@ -2817,13 +2840,50 @@
     }, { threshold: 0.15 });
     revealEls.forEach(el => io.observe(el));
 
-    // Contact form (front-end only demo)
+    // Contact form delivery through FormSubmit's static-site endpoint
     const form = document.getElementById('contactForm');
     const formMsg = document.getElementById('formMsg');
-    form.addEventListener('submit', (e) => {
+    const formSubmitButton = form.querySelector('button[type="submit"]');
+    const defaultSubmitLabel = formSubmitButton.textContent;
+
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      formMsg.classList.add('show');
-      form.reset();
+
+      formMsg.classList.remove('show', 'error');
+
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+
+      formSubmitButton.disabled = true;
+      formSubmitButton.textContent = 'Sending...';
+
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST',
+          body: new FormData(form),
+          headers: {
+            Accept: 'application/json'
+          }
+        });
+
+        const result = await response.json().catch(() => ({}));
+
+        if (!response.ok || result.success === false) {
+          throw new Error(result.message || 'The form could not be sent.');
+        }
+
+        form.reset();
+        formMsg.textContent = "Thank you — your message was sent. We'll be in touch within one business day.";
+        formMsg.classList.add('show');
+      } catch (error) {
+        formMsg.textContent = 'Sorry, your message could not be sent. Please email jsvirtuassistsolutions@gmail.com directly.';
+        formMsg.classList.add('show', 'error');
+      } finally {
+        formSubmitButton.disabled = false;
+        formSubmitButton.textContent = defaultSubmitLabel;
+      }
     });
 
     // Preloader
