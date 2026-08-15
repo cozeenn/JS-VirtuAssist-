@@ -53,9 +53,10 @@ async function supabase(path, options = {}) {
 }
 
 async function notifyByEmail(application) {
-  const recipient = process.env.CONTACT_EMAIL || 'jsvirtuassistsolutions@gmail.com';
+  const configuredRecipient = process.env.CONTACT_EMAIL || 'jsvirtuassistsolutions@gmail.com';
+  const recipient = emailValid(configuredRecipient) ? configuredRecipient : 'jsvirtuassistsolutions@gmail.com';
   const siteUrl = process.env.SITE_URL || 'https://jsvirtuassist.vercel.app';
-  const result = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(recipient)}`, {
+  const result = await fetch(`https://formsubmit.co/ajax/${recipient}`, {
     method: 'POST',
     headers: { Accept: 'application/json', 'Content-Type': 'application/json', Origin: siteUrl, Referer: `${siteUrl}/` },
     body: JSON.stringify({ ...application, _subject: 'New website inquiry — JS VirtuAssist Solutions', _template: 'table' })
