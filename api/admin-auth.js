@@ -20,7 +20,11 @@ module.exports = async function handler(request, response) {
   }
 
   if (!process.env.ADMIN_PASSWORD || !process.env.ADMIN_SESSION_SECRET) {
-    return response.status(503).json({ error: 'Admin access has not been configured.' });
+    const missing = [
+      !process.env.ADMIN_PASSWORD && 'ADMIN_PASSWORD',
+      !process.env.ADMIN_SESSION_SECRET && 'ADMIN_SESSION_SECRET'
+    ].filter(Boolean);
+    return response.status(503).json({ error: 'Admin access has not been configured.', missing });
   }
 
   const submitted = crypto.createHash('sha256').update(String(request.body?.password || '')).digest('hex');
