@@ -31,96 +31,6 @@
       --shadow-soft: 0 20px 45px -25px rgba(18, 32, 46, 0.35);
     }
 
-    /* ---------- Preloader ---------- */
-    body.is-loading {
-      overflow: hidden;
-    }
-
-    #preloader {
-      position: fixed;
-      inset: 0;
-      z-index: 999;
-      background: var(--paper);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: opacity .6s ease, visibility .6s ease;
-    }
-
-    #preloader.hide {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-
-    .preloader-inner {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 22px;
-    }
-
-    .preloader-logo {
-      width: 72px;
-      height: 72px;
-      object-fit: contain;
-      animation: preloaderPulse 1.6s ease-in-out infinite;
-    }
-
-    .preloader-bar {
-      width: 160px;
-      height: 2px;
-      background: var(--line);
-      overflow: hidden;
-      position: relative;
-    }
-
-    .preloader-bar span {
-      position: absolute;
-      top: 0;
-      left: 0;
-      height: 100%;
-      width: 40%;
-      background: linear-gradient(90deg, var(--gold-deep), var(--gold));
-      animation: preloaderSlide 1.3s ease-in-out infinite;
-    }
-
-    @keyframes preloaderPulse {
-
-      0%,
-      100% {
-        transform: scale(1);
-        opacity: 1;
-      }
-
-      50% {
-        transform: scale(0.92);
-        opacity: 0.75;
-      }
-    }
-
-    @keyframes preloaderSlide {
-      0% {
-        left: -40%;
-      }
-
-      100% {
-        left: 100%;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .preloader-logo {
-        animation: none;
-      }
-
-      .preloader-bar span {
-        animation: none;
-        left: 0;
-        width: 100%;
-      }
-    }
-
     * {
       box-sizing: border-box;
     }
@@ -882,7 +792,7 @@
 
     @media (max-width: 900px) {
       .hero .wrap {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         align-items: center;
       }
 
@@ -2628,14 +2538,7 @@
   </style>
 </head>
 
-<body class="is-loading">
-
-  <div id="preloader" aria-hidden="true">
-    <div class="preloader-inner">
-      <img src="images/jsvirtuassist logo.png" alt="" class="preloader-logo">
-      <div class="preloader-bar"><span></span></div>
-    </div>
-  </div>
+<body>
 
   <div class="cursor-dot" aria-hidden="true"></div>
   <div class="cursor-ring" aria-hidden="true"></div>
@@ -2643,7 +2546,7 @@
   <header id="site-header">
     <nav class="nav">
       <a href="#top" class="logo">
-        <img src="images/jsvirtuassist logo.png" alt="JS VirtuAssist Solutions logo">
+        <img src="images/jsvirtuassist logo.png" width="257" height="196" alt="JS VirtuAssist Solutions logo">
         <span class="wordmark"><span class="js">J<span>S</span> VirtuAssist</span><small>Solutions</small></span>
       </a>
       <div class="nav-links" id="navLinks">
@@ -2721,7 +2624,7 @@
 
             <!-- Floating animation wrapper -->
             <div class="hero-photo-float">
-              <img src="images/ceo.png"
+              <img src="images/ceo.png" width="1200" height="1800" fetchpriority="high" decoding="async"
                 alt="Saimon Sanchez and Jemimah Brillantes, founders of JS VirtuAssist Solutions"
                 class="hero-founders-image">
             </div>
@@ -2860,7 +2763,8 @@
         <div class="founders-grid">
           <div class="founder-card reveal">
             <div class="about-portrait">
-              <img src="images/saimon2.jpg" alt="Saimon, Founder & CEO of JS VirtuAssist Solutions">
+              <img src="images/saimon2.jpg" width="1325" height="2048" loading="lazy" decoding="async"
+                alt="Saimon, Founder & CEO of JS VirtuAssist Solutions">
               <div class="frame-tag">Founder & CEO</div>
             </div>
             <h3>Saimon Sanchez</h3>
@@ -2873,7 +2777,8 @@
 
           <div class="founder-card founder-card--gold reveal">
             <div class="about-portrait">
-              <img src="images/jemimah.JPG" alt="Jemimah, Co-Founder of JS VirtuAssist Solutions">
+              <img src="images/jemimah.JPG" width="1200" height="800" loading="lazy" decoding="async"
+                alt="Jemimah, Co-Founder of JS VirtuAssist Solutions">
               <div class="frame-tag">Founder · CEO</div>
             </div>
             <h3>Jemimah Brillantes</h3>
@@ -2900,7 +2805,7 @@
         </div>
 
         <div class="partner-visual reveal">
-          <img src="images/partnership.png"
+          <img src="images/partnership.jpg" width="800" height="1200" loading="lazy" decoding="async"
             alt="JS VirtuAssist Solutions partner program overview: refer clients, earn commissions, and build lasting partnerships.">
         </div>
 
@@ -3286,15 +3191,6 @@
         chatSend.disabled = false;
         chatInput.focus();
       }
-    });
-
-    // Preloader
-    window.addEventListener('load', () => {
-      const preloader = document.getElementById('preloader');
-      setTimeout(() => {
-        preloader.classList.add('hide');
-        document.body.classList.remove('is-loading');
-      }, 400);
     });
 
     // Custom cursor
