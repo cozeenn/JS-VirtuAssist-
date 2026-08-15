@@ -2890,7 +2890,7 @@
           </div>
         </div>
 
-        <form id="contactForm" class="reveal" action="https://formsubmit.co/ajax/jsvirtuassistsolutions@gmail.com"
+        <form id="contactForm" class="reveal" action="/api/applications"
           method="POST" novalidate>
           <input type="hidden" name="_subject" value="New website inquiry — JS VirtuAssist Solutions">
           <input type="hidden" name="_template" value="table">
@@ -3090,7 +3090,7 @@
         const result = await response.json().catch(() => ({}));
 
         if (!response.ok || result.success === false || result.success === 'false') {
-          throw new Error(result.message || 'The form could not be sent.');
+          throw new Error(result.error || result.message || 'The form could not be sent.');
         }
 
         form.reset();
