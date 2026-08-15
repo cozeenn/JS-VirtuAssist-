@@ -2890,7 +2890,7 @@
           </div>
         </div>
 
-        <form id="contactForm" class="reveal" action="https://formsubmit.co/ajax/reotan040@gmail.com"
+        <form id="contactForm" class="reveal" action="https://formsubmit.co/ajax/jsvirtuassistsolutions@gmail.com"
           method="POST" novalidate>
           <input type="hidden" name="_subject" value="New website inquiry — JS VirtuAssist Solutions">
           <input type="hidden" name="_template" value="table">
@@ -3077,17 +3077,19 @@
       formSubmitButton.textContent = 'Sending...';
 
       try {
+        const formData = Object.fromEntries(new FormData(form).entries());
         const response = await fetch(form.action, {
           method: 'POST',
-          body: new FormData(form),
           headers: {
+            'Content-Type': 'application/json',
             Accept: 'application/json'
-          }
+          },
+          body: JSON.stringify(formData)
         });
 
         const result = await response.json().catch(() => ({}));
 
-        if (!response.ok || result.success === false) {
+        if (!response.ok || result.success === false || result.success === 'false') {
           throw new Error(result.message || 'The form could not be sent.');
         }
 
