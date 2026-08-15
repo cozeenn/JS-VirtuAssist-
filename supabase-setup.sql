@@ -20,3 +20,16 @@ grant select, insert, update, delete on table public.applications to service_rol
 
 create index if not exists applications_created_at_idx on public.applications (created_at desc);
 create index if not exists applications_status_idx on public.applications (status);
+
+alter table public.applications add column if not exists external_id text;
+create unique index if not exists applications_external_id_idx on public.applications (external_id) where external_id is not null;
+
+create table if not exists public.integration_settings (
+  id text primary key,
+  value text not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.integration_settings enable row level security;
+revoke all on table public.integration_settings from anon, authenticated;
+grant select, insert, update, delete on table public.integration_settings to service_role;

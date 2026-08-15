@@ -34,3 +34,18 @@ Environment-variable changes apply only to new deployments. Redeploy the latest 
 4. Confirm the application appears and that status/notes changes persist.
 
 The API still emails inquiries if Supabase has not yet been configured, but the admin dashboard cannot load or manage applications until the database variables are present.
+
+## 4. Connect the agency Gmail inbox
+
+Direct emails are imported only when they have a Gmail label named `Applications`. This prevents unrelated or private inbox messages from being copied into the dashboard.
+
+1. In Google Cloud Console, create or select a project and enable the **Gmail API**.
+2. Configure the OAuth consent screen and add `jsvirtuassolutions@gmail.com` as a test user if the app is in testing mode.
+3. Create an OAuth 2.0 Client ID with application type **Web application**.
+4. Add this authorized redirect URI exactly: `https://jsvirtuassist.vercel.app/api/gmail?action=callback`
+5. Add the client ID and client secret to Vercel as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+6. Add `CRON_SECRET` in Vercel with a separate random value of at least 32 characters.
+7. Redeploy, sign into `/admin.html`, and click **Connect Gmail**.
+8. In Gmail, create the label `Applications`. Apply it manually or create Gmail filters that automatically apply it to application emails.
+
+The dashboard offers an immediate **Sync Gmail** button. A Vercel cron also imports labeled messages daily. Vercel Hobby limits cron jobs to once per day; Pro plans can use a more frequent schedule.
